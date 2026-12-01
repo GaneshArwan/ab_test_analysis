@@ -126,6 +126,18 @@ class SegmentResult(_StrictSchema):
     significant_bh: bool
 
 
+class DailyLiftResult(_StrictSchema):
+    day: int = Field(ge=1)
+    date: str
+    control_n: int = Field(ge=0)
+    control_conversions: int = Field(ge=0)
+    treatment_n: int = Field(ge=0)
+    treatment_conversions: int = Field(ge=0)
+    abs_diff: FiniteFloat
+    ci_low: FiniteFloat
+    ci_high: FiniteFloat
+
+
 class FrequentistResult(_StrictSchema):
     control_n: int = Field(ge=0)
     control_conversions: int = Field(ge=0)
@@ -161,6 +173,7 @@ class FrequentistResult(_StrictSchema):
     treatment_aov: FiniteFloat
     funnel_stages: list[FunnelStageResult]
     segments: list[SegmentResult]
+    daily_lift: list[DailyLiftResult] = Field(default_factory=list)
 
 
 class PriorSensitivityResult(_StrictSchema):

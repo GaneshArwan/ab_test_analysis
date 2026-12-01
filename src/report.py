@@ -26,12 +26,19 @@ from reportlab.platypus import (
 
 from src.i18n import (
     fmt_currency,
+    fmt_dimension,
+    fmt_loss,
     fmt_num,
+    fmt_p,
     fmt_pct,
+    fmt_prob,
     fmt_pval,
+    fmt_segment_label,
+    fmt_segment_value,
     fmt_signed_currency,
     fmt_signed_num,
     fmt_signed_pct,
+    prior_label,
     t,
     validate_locale,
 )
@@ -56,6 +63,16 @@ _HOLD_BG = colors.HexColor("#FEE2E2")
 _HOLD_FG = colors.HexColor("#991B1B")
 _ITERATE_BG = colors.HexColor("#FEF3C7")
 _ITERATE_FG = colors.HexColor("#92400E")
+
+
+def _tidy(text: str) -> str:
+    """Drop the redundant '=' before inequality values such as '> 99.99%'."""
+    return text.replace("= >", ">").replace("= <", "<")
+
+
+def _code_suffix(label: str, decision: str, wrap: str = "") -> str:
+    """Append the raw decision code only when the localized label differs from it."""
+    return "" if label == decision else f" ({wrap}{decision}{wrap})"
 
 
 def _determine_decision(
@@ -84,22 +101,22 @@ def _build_recommendation_reason(
     ctrl_cr = fmt_pct(frequentist.control_cr, locale, 2)
     trt_cr = fmt_pct(frequentist.treatment_cr, locale, 2)
     rel_lift = fmt_signed_pct(frequentist.rel_lift, locale, 2)
-    p_val = fmt_pval(frequentist.z_p_value, locale, 4)
-    prob_beat = fmt_pct(bayesian.prob_treatment_beats_control, locale, 2)
-    prob_rope = fmt_pct(bayesian.prob_above_rope, locale, 2)
+    p_val = fmt_p(frequentist.z_p_value, locale, 4)
+    prob_beat = fmt_prob(bayesian.prob_treatment_beats_control, locale, 2)
+    prob_rope = fmt_prob(bayesian.prob_above_rope, locale, 2)
     rpu_diff = fmt_signed_currency(frequentist.rpu_diff, locale, 2)
 
     if decision == "HOLD":
-        srm_p = fmt_pval(srm.p_value, locale, 4)
+        srm_p = fmt_p(srm.p_value, locale, 4)
         if locale == "id":
             return (
                 f"Tahan peluncuran karena pemeriksaan Sample Ratio Mismatch (SRM) gagal "
-                f"(p = {srm_p}; kontrol {srm.control_n:,} vs perlakuan {srm.treatment_n:,}). "
+                f"({srm_p}; kontrol {srm.control_n:,} vs perlakuan {srm.treatment_n:,}). "
                 f"Alokasi trafik harus diaudit sebelum mempercayai estimasi efek."
             )
         return (
             f"Hold rollout because the Sample Ratio Mismatch (SRM) gate failed "
-            f"(p = {srm_p}; control {srm.control_n:,} vs. treatment {srm.treatment_n:,}). "
+            f"({srm_p}; control {srm.control_n:,} vs. treatment {srm.treatment_n:,}). "
             f"Traffic assignment must be audited before trusting treatment estimates."
         )
 
@@ -107,12 +124,12 @@ def _build_recommendation_reason(
         if locale == "id":
             return (
                 f"Rilis desain ulang checkout: tingkat konversi naik dari {ctrl_cr} menjadi {trt_cr} "
-                f"({rel_lift} relatif, p = {p_val}), dengan probabilitas Bayesian mengungguli kontrol "
+                f"({rel_lift} relatif, {p_val}), dengan probabilitas Bayesian mengungguli kontrol "
                 f"{prob_beat}, probabilitas di atas ROPE {prob_rope}, dan dampak RPU {rpu_diff} per pengguna."
             )
         return (
             f"Ship the checkout redesign: conversion rate rose from {ctrl_cr} to {trt_cr} "
-            f"({rel_lift} relative lift, p = {p_val}), backed by {prob_beat} Bayesian probability "
+            f"({rel_lift} relative lift, {p_val}), backed by {prob_beat} Bayesian probability "
             f"of beating control, {prob_rope} probability above the practical significance threshold (ROPE), "
             f"and {rpu_diff} incremental revenue per user."
         )
@@ -120,12 +137,12 @@ def _build_recommendation_reason(
     if locale == "id":
         return (
             f"Lakukan iterasi sebelum rilis penuh: tingkat konversi berubah dari {ctrl_cr} menjadi {trt_cr} "
-            f"({rel_lift} relatif, p = {p_val}; P(Perlakuan > Kontrol) = {prob_beat}; "
+            f"({rel_lift} relatif, {p_val}; P(Perlakuan > Kontrol) = {prob_beat}; "
             f"P(> ROPE) = {prob_rope}), belum memenuhi seluruh ambang kelayakan rilis."
         )
     return (
         f"Iterate before full rollout: conversion moved from {ctrl_cr} to {trt_cr} "
-        f"({rel_lift} relative lift, p = {p_val}; P(Treatment > Control) = {prob_beat}; "
+        f"({rel_lift} relative lift, {p_val}; P(Treatment > Control) = {prob_beat}; "
         f"P(> ROPE) = {prob_rope}), falling short of all ship thresholds simultaneously."
     )
 
@@ -143,12 +160,14 @@ def build_analysis_report(
     """Assemble validated AnalysisReport with deterministic Ship/Hold/Iterate decision."""
     loc = validate_locale(locale)
     decision = _determine_decision(srm=srm, frequentist=frequentist, bayesian=bayesian)
-    reason = _build_recommendation_reason(
-        decision=decision,
-        srm=srm,
-        frequentist=frequentist,
-        bayesian=bayesian,
-        locale=loc,
+    reason = _tidy(
+        _build_recommendation_reason(
+            decision=decision,
+            srm=srm,
+            frequentist=frequentist,
+            bayesian=bayesian,
+            locale=loc,
+        )
     )
     return AnalysisReport(
         generated_at=generated_at or datetime.now(UTC),
@@ -187,14 +206,14 @@ def _highlight_segments(report: AnalysisReport) -> tuple[str, str]:
     best = max(sig_segs, key=lambda s: s.rel_lift)
     weakest = min(report.frequentist.segments, key=lambda s: s.rel_lift)
     best_str = (
-        f"{best.dimension.title()}: {best.segment.replace('_', ' ').title()} "
+        f"{fmt_segment_label(best.dimension, best.segment, report.locale)} "
         f"({fmt_signed_pct(best.rel_lift, report.locale, 1)} rel., "
-        f"BH p = {fmt_pval(best.p_value_bh, report.locale, 4)})"
+        f"BH {fmt_p(best.p_value_bh, report.locale, 4)})"
     )
     weak_str = (
-        f"{weakest.dimension.title()}: {weakest.segment.replace('_', ' ').title()} "
+        f"{fmt_segment_label(weakest.dimension, weakest.segment, report.locale)} "
         f"({fmt_signed_pct(weakest.rel_lift, report.locale, 1)} rel., "
-        f"BH p = {fmt_pval(weakest.p_value_bh, report.locale, 4)})"
+        f"BH {fmt_p(weakest.p_value_bh, report.locale, 4)})"
     )
     return best_str, weak_str
 
@@ -283,7 +302,7 @@ def write_executive_summary_md(report: AnalysisReport, output_path: Path) -> Pat
     lines = [
         f"# {t('app_title', loc)} — {t('exec_summary_title', loc)}",
         "",
-        f"**{t('decision_label', loc)}: {dec_label} (`{report.decision}`)**  ",
+        f"**{t('decision_label', loc)}: {dec_label}{_code_suffix(dec_label, report.decision, '`')}**  ",
         meta_line,
         "",
         f"> {report.recommendation_reason}",
@@ -294,7 +313,7 @@ def write_executive_summary_md(report: AnalysisReport, output_path: Path) -> Pat
         f"- **{t('md_complication_label', loc)}:** {complication_body}",
         (
             f"- **{t('md_srm_label', loc)} ({t('srm_check', loc)}):** **{srm_status}** "
-            f"(chi2 = {fmt_num(srm.chi2_stat, loc, 4)}, p = {fmt_pval(srm.p_value, loc, 4)}, "
+            f"(chi2 = {fmt_num(srm.chi2_stat, loc, 4)}, {fmt_p(srm.p_value, loc, 4)}, "
             f"alpha = {fmt_num(srm.alpha, loc, 3)})."
         ),
         f"- **{t('md_power_label', loc)}:** {power_body}",
@@ -306,19 +325,19 @@ def write_executive_summary_md(report: AnalysisReport, output_path: Path) -> Pat
         (
             f"| {t('conversion_rate', loc)} | {fmt_pct(freq.control_cr, loc, 2)} {ctrl_ci} | "
             f"{fmt_pct(freq.treatment_cr, loc, 2)} {trt_ci} | "
-            f"{diff_pp} pp ({fmt_signed_pct(freq.rel_lift, loc, 2)} rel.), CI {diff_ci_pp}, p = {fmt_pval(freq.z_p_value, loc, 4)} |"
+            f"{diff_pp} pp ({fmt_signed_pct(freq.rel_lift, loc, 2)} rel.), CI {diff_ci_pp}, {fmt_p(freq.z_p_value, loc, 4)} |"
         ),
         (
             f"| {t('bayesian_posterior_label', loc)} | {t('mean_label', loc)} {fmt_pct(bayes.control_post_mean, loc, 2)} | "
             f"{t('mean_label', loc)} {fmt_pct(bayes.treatment_post_mean, loc, 2)} | "
-            f"P(T > C) = {fmt_pct(bayes.prob_treatment_beats_control, loc, 2)}, "
-            f"{t('hdi_95', loc)} {rel_hdi}, P(> ROPE) = {fmt_pct(bayes.prob_above_rope, loc, 2)} |"
+            f"P(T > C) = {fmt_prob(bayes.prob_treatment_beats_control, loc, 2)}, "
+            f"{t('hdi_95', loc)} {rel_hdi}, P(> ROPE) = {fmt_prob(bayes.prob_above_rope, loc, 2)} |"
         ),
         (
             f"| {t('rpu', loc)} | {fmt_currency(freq.control_rpu, loc, 2)} | "
             f"{fmt_currency(freq.treatment_rpu, loc, 2)} | "
             f"{diff_word} {fmt_signed_currency(freq.rpu_diff, loc, 2)} "
-            f"(Welch p = {fmt_pval(freq.rpu_welch_p, loc, 4)}, Mann-Whitney p = {fmt_pval(freq.rpu_mannwhitney_p, loc, 4)}) |"
+            f"(Welch {fmt_p(freq.rpu_welch_p, loc, 4)}, Mann-Whitney {fmt_p(freq.rpu_mannwhitney_p, loc, 4)}) |"
         ),
         (
             f"| {t('aov', loc)} | {fmt_currency(freq.control_aov, loc, 2)} | "
@@ -327,7 +346,7 @@ def write_executive_summary_md(report: AnalysisReport, output_path: Path) -> Pat
         ),
         "",
         f"- **{t('md_segment_highlights', loc)}:** {seg_line}",
-        f"- **{t('md_expected_loss_line', loc)}:** {fmt_pct(bayes.expected_loss_treatment, loc, 4)} {loss_unit}",
+        f"- **{t('md_expected_loss_line', loc)}:** {fmt_loss(bayes.expected_loss_treatment, loc, 4)} {loss_unit}",
         "",
         f"## {t('md_impact_heading', loc)}",
         "",
@@ -337,7 +356,7 @@ def write_executive_summary_md(report: AnalysisReport, output_path: Path) -> Pat
         "",
         f"## {t('md_rec_heading', loc)}",
         "",
-        f"**{t('md_final_decision', loc)}:** **{dec_label} (`{report.decision}`)** — {report.recommendation_reason}",
+        f"**{t('md_final_decision', loc)}:** **{dec_label}{_code_suffix(dec_label, report.decision, '`')}** — {report.recommendation_reason}",
         "",
         f"- {t('caveat_srm', loc)}",
         f"- {t('caveat_fdr', loc)}",
@@ -348,7 +367,7 @@ def write_executive_summary_md(report: AnalysisReport, output_path: Path) -> Pat
     ]
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text("\n".join(lines), encoding="utf-8")
+    output_path.write_text(_tidy("\n".join(lines)), encoding="utf-8")
     return output_path
 
 
@@ -503,7 +522,7 @@ def write_pdf_report(
     banner_data = [
         [
             Paragraph(
-                f"<b>{xml_escape(t('decision_label', loc))}: {xml_escape(dec_label)} ({report.decision})</b>",
+                f"<b>{xml_escape(t('decision_label', loc))}: {xml_escape(dec_label)}{xml_escape(_code_suffix(dec_label, report.decision))}</b>",
                 ParagraphStyle("BannerHead", parent=body_style, textColor=fg_col, fontSize=11, spaceAfter=2),
             )
         ],
@@ -541,13 +560,13 @@ def write_pdf_report(
             t("conversion_rate", loc),
             fmt_pct(freq.control_cr, loc, 2),
             fmt_pct(freq.treatment_cr, loc, 2),
-            f"{fmt_signed_pct(freq.rel_lift, loc, 2)} rel. (p = {fmt_pval(freq.z_p_value, loc, 4)})",
+            f"{fmt_signed_pct(freq.rel_lift, loc, 2)} rel. ({fmt_p(freq.z_p_value, loc, 4)})",
         ],
         [
             t("rpu", loc),
             fmt_currency(freq.control_rpu, loc, 2),
             fmt_currency(freq.treatment_rpu, loc, 2),
-            f"{fmt_signed_currency(freq.rpu_diff, loc, 2)} (Welch p = {fmt_pval(freq.rpu_welch_p, loc, 4)})",
+            f"{fmt_signed_currency(freq.rpu_diff, loc, 2)} (Welch {fmt_p(freq.rpu_welch_p, loc, 4)})",
         ],
         [
             t("aov", loc),
@@ -559,7 +578,7 @@ def write_pdf_report(
             t("bayesian_rope_row", loc),
             fmt_pct(bayes.control_post_mean, loc, 2),
             fmt_pct(bayes.treatment_post_mean, loc, 2),
-            f"{fmt_pct(bayes.prob_treatment_beats_control, loc, 2)} / {fmt_pct(bayes.prob_above_rope, loc, 2)}",
+            f"{fmt_prob(bayes.prob_treatment_beats_control, loc, 2)} / {fmt_prob(bayes.prob_above_rope, loc, 2)}",
         ],
         [
             t("projected_30d_title", loc),
@@ -598,7 +617,7 @@ def write_pdf_report(
             t("srm_passed", loc) if srm.passed else t("srm_failed", loc),
             (
                 f"{t('control', loc)}={srm.control_n:,}, {t('treatment', loc)}={srm.treatment_n:,}, "
-                f"chi2={fmt_num(srm.chi2_stat, loc, 4)}, p={fmt_pval(srm.p_value, loc, 4)}"
+                f"chi2={fmt_num(srm.chi2_stat, loc, 4)}, {fmt_p(srm.p_value, loc, 4)}"
             ),
         ],
         [
@@ -631,9 +650,9 @@ def write_pdf_report(
     for row in bayes.sensitivity:
         sens_rows.append(
             [
-                row.prior_name,
-                fmt_pct(row.prob_treatment_beats_control, loc, 2),
-                fmt_pct(row.expected_loss_treatment, loc, 4),
+                prior_label(row.prior_name, loc),
+                fmt_prob(row.prob_treatment_beats_control, loc, 2),
+                fmt_loss(row.expected_loss_treatment, loc, 4),
                 fmt_signed_pct(row.rel_lift_mean, loc, 2),
                 f"[{fmt_signed_pct(row.hdi_low, loc, 2)}, {fmt_signed_pct(row.hdi_high, loc, 2)}]",
             ]
@@ -662,8 +681,8 @@ def write_pdf_report(
     for seg in freq.segments:
         seg_rows.append(
             [
-                seg.dimension.title(),
-                seg.segment.replace("_", " ").title(),
+                fmt_dimension(seg.dimension, loc),
+                fmt_segment_value(seg.segment, loc),
                 fmt_pct(seg.control_cr, loc, 2),
                 fmt_pct(seg.treatment_cr, loc, 2),
                 fmt_signed_pct(seg.rel_lift, loc, 2),
@@ -684,6 +703,7 @@ def write_pdf_report(
         ("conversion_funnel", t("fig_funnel_title", loc)),
         ("frequentist_ci_segments", t("fig_segments_title", loc)),
         ("bayesian_posteriors", t("fig_bayesian_title", loc)),
+        ("daily_lift", t("fig_daily_title", loc)),
         ("power_curve", t("fig_power_title", loc)),
     ]
     existing_figs = [

@@ -12,6 +12,7 @@ from statsmodels.stats.proportion import proportions_ztest
 
 from src.power import compute_cohens_h
 from src.schemas import (
+    DailyLiftResult,
     FrequentistResult,
     FunnelStageResult,
     SegmentResult,
@@ -25,6 +26,44 @@ _FUNNEL_STAGES: tuple[str, ...] = (
     "converted",
 )
 _SEGMENT_DIMENSIONS: tuple[str, ...] = ("device", "channel")
+
+
+def compute_daily_lift(df: pd.DataFrame, alpha: float = 0.05) -> list[DailyLiftResult]:
+    """Cumulative treatment-minus-control conversion lift after each experiment day."""
+    if "timestamp" not in df.columns:
+        return []
+    days = pd.to_datetime(df["timestamp"], errors="coerce").dt.normalize()
+    work = pd.DataFrame(
+        {
+            "day": days,
+            "group": df["group"].to_numpy(),
+            "conv": df["converted"].astype(int).to_numpy(),
+        }
+    ).dropna(subset=["day"])
+    results: list[DailyLiftResult] = []
+    for idx, day in enumerate(sorted(work["day"].unique()), start=1):
+        seen = work[work["day"] <= day]
+        ctrl = seen[seen["group"] == "control"]
+        trt = seen[seen["group"] == "treatment"]
+        n_c, n_t = len(ctrl), len(trt)
+        if n_c == 0 or n_t == 0:
+            continue
+        k_c, k_t = int(ctrl["conv"].sum()), int(trt["conv"].sum())
+        low, high = newcombe_wilson_diff_ci(k_c, n_c, k_t, n_t, alpha)
+        results.append(
+            DailyLiftResult(
+                day=idx,
+                date=pd.Timestamp(day).strftime("%Y-%m-%d"),
+                control_n=n_c,
+                control_conversions=k_c,
+                treatment_n=n_t,
+                treatment_conversions=k_t,
+                abs_diff=k_t / n_t - k_c / n_c,
+                ci_low=low,
+                ci_high=high,
+            )
+        )
+    return results
 
 
 def check_srm(
@@ -309,4 +348,5 @@ def run_frequentist_analysis(
         treatment_aov=trt_aov,
         funnel_stages=funnel_stages,
         segments=segments,
+        daily_lift=compute_daily_lift(df, alpha),
     )

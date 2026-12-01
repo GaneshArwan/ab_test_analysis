@@ -8,7 +8,18 @@ import pytest
 from pydantic import ValidationError
 
 from src import i18n
-from src.i18n import SUPPORTED_LOCALES, fmt_currency, fmt_num, fmt_pct, t
+from src.i18n import (
+    SUPPORTED_LOCALES,
+    fmt_currency,
+    fmt_loss,
+    fmt_num,
+    fmt_p,
+    fmt_pct,
+    fmt_prob,
+    fmt_segment_label,
+    prior_label,
+    t,
+)
 from src.schemas import ExperimentConfig, UserEventRecord
 
 
@@ -365,3 +376,31 @@ def test_fmt_signed_and_pval_handle_positive_negative_and_tiny_values() -> None:
     assert i18n.fmt_pval(1e-7, "en", 4) == "< 0.0001"
     assert i18n.fmt_pval(1e-7, "id", 4) == "< 0,0001"
     assert i18n.fmt_pval(0.042, "en", 4) == "0.0420"
+
+
+def test_fmt_prob_caps_saturated_values_and_keeps_midrange() -> None:
+    # Arrange & Act & Assert
+    assert fmt_prob(1.0, "en", 2) == "> 99.99%"
+    assert fmt_prob(0.99995, "en", 2) == "> 99.99%"
+    assert fmt_prob(0.0, "en", 2) == "< 0.01%"
+    assert fmt_prob(0.9567, "en", 2) == "95.67%"
+    assert fmt_prob(1.0, "en", 1) == "> 99.9%"
+    assert fmt_prob(1.0, "id", 2) == "> 99,99%"
+
+
+def test_fmt_loss_and_fmt_p_render_negligible_values() -> None:
+    # Arrange & Act & Assert
+    assert fmt_loss(0.0, "en", 4) == "< 0.0001%"
+    assert fmt_loss(0.01834, "en", 4) == "1.8340%"
+    assert fmt_p(2.2e-9, "en", 4) == "p < 0.0001"
+    assert fmt_p(0.042, "en", 4) == "p = 0.0420"
+    assert fmt_p(2.2e-9, "id", 4) == "p < 0,0001"
+
+
+def test_segment_and_prior_labels_are_localized_with_fallback() -> None:
+    # Arrange & Act & Assert
+    assert fmt_segment_label("device", "mobile", "en") == "Device: Mobile"
+    assert fmt_segment_label("channel", "paid_search", "id") == "Kanal: Pencarian Berbayar"
+    assert fmt_segment_label("region", "south_east", "en") == "Region: South East"
+    assert prior_label("Weak Uniform Beta(1, 1)", "en") == "Weak Uniform Beta(1, 1)"
+    assert prior_label("Skeptical Beta(20, 180)", "id") == "Skeptis Beta(20, 180)"

@@ -1,7 +1,8 @@
-"""Unit and statistical-reference tests for power, frequentist, and Bayesian modules."""
+﻿"""Unit and statistical-reference tests for power, frequentist, and Bayesian modules."""
 
 from __future__ import annotations
 
+import itertools
 import math
 
 import numpy as np
@@ -14,6 +15,7 @@ from statsmodels.stats.proportion import proportions_ztest
 from src.bayesian import compute_hdi, run_bayesian_analysis
 from src.frequentist import (
     check_srm,
+    compute_daily_lift,
     newcombe_wilson_diff_ci,
     run_frequentist_analysis,
     wilson_ci,
@@ -345,3 +347,48 @@ def test_run_bayesian_analysis_invalid_inputs_raise_value_error(
     # Act & Assert
     with pytest.raises(ValueError):
         run_bayesian_analysis(ctrl_n, ctrl_k, trt_n, trt_k, config=cfg, n_draws=n_draws)
+
+
+def test_compute_daily_lift_is_cumulative_and_ends_at_overall_difference() -> None:
+    # Arrange
+    rng = np.random.default_rng(7)
+    n = 4000
+    df = pd.DataFrame(
+        {
+            "timestamp": pd.date_range("2026-10-01", periods=n, freq="5min"),
+            "group": np.where(np.arange(n) % 2 == 0, "control", "treatment"),
+        }
+    )
+    p = np.where(df["group"] == "treatment", 0.14, 0.10)
+    df["converted"] = rng.random(n) < p
+
+    # Act
+    points = compute_daily_lift(df)
+
+    # Assert
+    assert len(points) >= 3
+    assert [pt.day for pt in points] == list(range(1, len(points) + 1))
+    assert all(a.control_n <= b.control_n for a, b in itertools.pairwise(points))
+    last = points[-1]
+    overall = last.treatment_conversions / last.treatment_n - last.control_conversions / last.control_n
+    assert last.abs_diff == pytest.approx(overall)
+    assert last.ci_low < last.abs_diff < last.ci_high
+    assert last.control_n + last.treatment_n == n
+
+
+def test_compute_daily_lift_without_timestamp_or_one_arm_returns_empty() -> None:
+    # Arrange
+    no_ts = pd.DataFrame({"group": ["control"], "converted": [True]})
+    one_arm = pd.DataFrame(
+        {
+            "timestamp": pd.to_datetime(["2026-10-01", "2026-10-02"]),
+            "group": ["control", "control"],
+            "converted": [True, False],
+        }
+    )
+
+    # Act & Assert
+    assert compute_daily_lift(no_ts) == []
+    assert compute_daily_lift(one_arm) == []
+
+

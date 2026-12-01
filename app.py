@@ -15,12 +15,18 @@ from pydantic import ValidationError
 from src.i18n import (
     SUPPORTED_LOCALES,
     fmt_currency,
+    fmt_dimension,
+    fmt_loss,
     fmt_num,
+    fmt_p,
     fmt_pct,
+    fmt_prob,
     fmt_pval,
+    fmt_segment_value,
     fmt_signed_currency,
     fmt_signed_num,
     fmt_signed_pct,
+    prior_label,
     t,
 )
 from src.power import run_power_analysis
@@ -62,13 +68,14 @@ def _decision_badge_html(report: AnalysisReport, locale: str) -> str:
     bg, fg, border = palette[report.decision]
     label = html.escape(t(f"decision_{report.decision}", locale))
     code = html.escape(report.decision)
+    suffix = "" if label == code else f" ({code})"
     title = html.escape(t("decision_label", locale))
     reason = html.escape(report.recommendation_reason)
     return (
         f'<div role="status" style="background:{bg};border:1px solid {border};'
         f'border-left:6px solid {border};border-radius:8px;padding:14px 18px;margin-bottom:16px;">'
         f'<div style="font-size:1.1rem;font-weight:700;color:{fg};margin-bottom:6px;">'
-        f'{title}: {label} ({code})</div>'
+        f'{title}: {label}{suffix}</div>'
         f'<div style="font-size:0.96rem;color:#0F172A;line-height:1.45;">{reason}</div>'
         f"</div>"
     )
@@ -218,33 +225,34 @@ def _render_executive_tab(
     srm = report.srm
 
     col1, col2, col3, col4 = st.columns(4)
-    col1.metric(
-        t("ctrl_cr", locale),
-        fmt_pct(freq.control_cr, locale, 2),
-        f"n = {fmt_num(freq.control_n, locale, 0)}",
-    )
+    col1.metric(t("ctrl_cr", locale), fmt_pct(freq.control_cr, locale, 2))
+    col1.caption(f"n = {fmt_num(freq.control_n, locale, 0)}")
     col2.metric(
         t("trt_cr", locale),
         fmt_pct(freq.treatment_cr, locale, 2),
         f"{fmt_signed_pct(freq.rel_lift, locale, 2)} rel.",
     )
+    col2.caption(f"n = {fmt_num(freq.treatment_n, locale, 0)}")
     col3.metric(
         t("prob_to_beat", locale),
-        fmt_pct(bayes.prob_treatment_beats_control, locale, 2),
-        f"P(> ROPE): {fmt_pct(bayes.prob_above_rope, locale, 1)}",
+        fmt_prob(bayes.prob_treatment_beats_control, locale, 2),
+        help=t("help_prob_beat", locale),
+    )
+    col3.caption(
+        f"{t('prob_above_rope_label', locale)}: {fmt_prob(bayes.prob_above_rope, locale, 1)}"
     )
     col4.metric(
-        t("rpu", locale),
+        t("rpu_short", locale),
         fmt_currency(freq.treatment_rpu, locale, 2),
         fmt_signed_currency(freq.rpu_diff, locale, 2),
+        help=t("help_rpu", locale),
     )
+    col4.caption(f"{t('control', locale)}: {fmt_currency(freq.control_rpu, locale, 2)}")
 
-    st.subheader(f"{t('tab_data_quality', locale)} & {t('srm_check', locale)}")
+    st.subheader(f"{t('tab_data_quality', locale)} & {t('srm_short', locale)}")
     dq_cols = st.columns(4)
-    dq_cols[0].metric(
-        t("raw_clean_rows", locale),
-        f"{fmt_num(dq.clean_rows, locale, 0)} / {fmt_num(dq.raw_rows, locale, 0)}",
-    )
+    dq_cols[0].metric(t("clean_rows_label", locale), fmt_num(dq.clean_rows, locale, 0))
+    dq_cols[0].caption(t("of_raw_rows", locale, raw=fmt_num(dq.raw_rows, locale, 0)))
     dq_cols[1].metric(t("data_retained_rate", locale), fmt_pct(dq.retained_rate, locale, 2))
     dq_cols[2].metric(
         t("anomalies_removed", locale),
@@ -258,10 +266,11 @@ def _render_executive_tab(
         ),
     )
     dq_cols[3].metric(
-        t("srm_check", locale),
+        t("srm_short", locale),
         t("srm_passed", locale) if srm.passed else t("srm_failed", locale),
-        f"p = {fmt_pval(srm.p_value, locale, 4)}",
+        help=t("help_srm", locale),
     )
+    dq_cols[3].caption(fmt_p(srm.p_value, locale, 4))
 
     st.subheader(t("exports_title", locale))
     dl1, dl2, dl3 = st.columns(3)
@@ -305,8 +314,8 @@ def _render_inference_tab(
             t("ci_95", locale),
             f"[{fmt_signed_num(freq.diff_ci_low * 100.0, locale, 2)}, {fmt_signed_num(freq.diff_ci_high * 100.0, locale, 2)}] pp",
         )
-        st.metric(t("p_value", locale), fmt_pval(freq.z_p_value, locale, 4))
-        st.metric(t("cohens_h", locale), fmt_num(freq.cohens_h, locale, 4))
+        st.metric(t("p_value", locale), fmt_pval(freq.z_p_value, locale, 4), help=t("help_p_value", locale))
+        st.metric(t("cohens_h", locale), fmt_num(freq.cohens_h, locale, 4), help=t("help_cohens_h", locale))
         st.metric(
             t("aov", locale),
             f"{fmt_currency(freq.control_aov, locale, 2)} -> {fmt_currency(freq.treatment_aov, locale, 2)}",
@@ -314,32 +323,36 @@ def _render_inference_tab(
 
     with right:
         st.subheader(t("tab_bayesian", locale))
-        st.metric(t("prob_to_beat", locale), fmt_pct(bayes.prob_treatment_beats_control, locale, 2))
+        st.metric(t("prob_to_beat", locale), fmt_prob(bayes.prob_treatment_beats_control, locale, 2), help=t("help_prob_beat", locale))
         st.metric(
             f"{t('hdi_95', locale)} ({t('relative_lift', locale)})",
             f"[{fmt_signed_pct(bayes.rel_lift_hdi_low, locale, 2)}, {fmt_signed_pct(bayes.rel_lift_hdi_high, locale, 2)}]",
         )
-        st.metric(t("expected_loss", locale), fmt_pct(bayes.expected_loss_treatment, locale, 4))
-        st.metric("P(> ROPE)", fmt_pct(bayes.prob_above_rope, locale, 2))
-        st.metric("P(in ROPE)", fmt_pct(bayes.prob_in_rope, locale, 2))
+        st.metric(t("expected_loss", locale), fmt_loss(bayes.expected_loss_treatment, locale, 4), help=t("help_expected_loss", locale))
+        st.metric(t("prob_above_rope_label", locale), fmt_prob(bayes.prob_above_rope, locale, 2), help=t("help_rope", locale))
+        st.metric(t("prob_in_rope_label", locale), fmt_prob(bayes.prob_in_rope, locale, 2), help=t("help_rope", locale))
 
     if "bayesian_posteriors" in fig_bytes:
-        st.image(fig_bytes["bayesian_posteriors"], use_container_width=True)
+        st.image(fig_bytes["bayesian_posteriors"], width="stretch")
+
+    if "daily_lift" in fig_bytes:
+        st.subheader(t("fig_daily_title", locale))
+        st.image(fig_bytes["daily_lift"], width="stretch")
 
     st.subheader(t("prior_sensitivity_title", locale))
     sens_df = pd.DataFrame(
         [
             {
-                t("prior_name", locale): s.prior_name,
-                t("prob_beats_control", locale): fmt_pct(s.prob_treatment_beats_control, locale, 2),
-                t("expected_loss_header", locale): fmt_pct(s.expected_loss_treatment, locale, 4),
+                t("prior_name", locale): prior_label(s.prior_name, locale),
+                t("prob_beats_control", locale): fmt_prob(s.prob_treatment_beats_control, locale, 2),
+                t("expected_loss_header", locale): fmt_loss(s.expected_loss_treatment, locale, 4),
                 t("relative_lift", locale): fmt_signed_pct(s.rel_lift_mean, locale, 2),
                 t("hdi_95", locale): f"[{fmt_signed_pct(s.hdi_low, locale, 2)}, {fmt_signed_pct(s.hdi_high, locale, 2)}]",
             }
             for s in bayes.sensitivity
         ]
     )
-    st.dataframe(sens_df, use_container_width=True, hide_index=True)
+    st.dataframe(sens_df, width="stretch", hide_index=True)
 
 
 def _render_funnel_segments_tab(
@@ -350,12 +363,12 @@ def _render_funnel_segments_tab(
     freq = report.frequentist
 
     if "conversion_funnel" in fig_bytes:
-        st.image(fig_bytes["conversion_funnel"], use_container_width=True)
+        st.image(fig_bytes["conversion_funnel"], width="stretch")
 
     funnel_df = pd.DataFrame(
         [
             {
-                t("stage", locale): stage.stage,
+                t("stage", locale): t(f"stage_{stage.stage}", locale),
                 f"{t('control', locale)} {t('users', locale)}": stage.control_n,
                 f"{t('control', locale)} {t('rate', locale)}": fmt_pct(stage.control_rate, locale, 2),
                 f"{t('treatment', locale)} {t('users', locale)}": stage.treatment_n,
@@ -366,16 +379,16 @@ def _render_funnel_segments_tab(
             for stage in freq.funnel_stages
         ]
     )
-    st.dataframe(funnel_df, use_container_width=True, hide_index=True)
+    st.dataframe(funnel_df, width="stretch", hide_index=True)
 
     if "frequentist_ci_segments" in fig_bytes:
-        st.image(fig_bytes["frequentist_ci_segments"], use_container_width=True)
+        st.image(fig_bytes["frequentist_ci_segments"], width="stretch")
 
     seg_df = pd.DataFrame(
         [
             {
-                t("dimension", locale): s.dimension.title(),
-                t("segment", locale): s.segment.replace("_", " ").title(),
+                t("dimension", locale): fmt_dimension(s.dimension, locale),
+                t("segment", locale): fmt_segment_value(s.segment, locale),
                 t("ctrl_cr", locale): fmt_pct(s.control_cr, locale, 2),
                 t("trt_cr", locale): fmt_pct(s.treatment_cr, locale, 2),
                 t("relative_lift", locale): fmt_signed_pct(s.rel_lift, locale, 2),
@@ -386,11 +399,12 @@ def _render_funnel_segments_tab(
             for s in freq.segments
         ]
     )
-    st.dataframe(seg_df, use_container_width=True, hide_index=True)
+    st.dataframe(seg_df, width="stretch", hide_index=True)
 
 
 def _render_power_calculator_tab(report: AnalysisReport, locale: str) -> None:
     st.subheader(t("tab_power", locale))
+    st.caption(t("calc_note", locale))
     c1, c2, c3, c4, c5 = st.columns(5)
     calc_baseline = float(
         c1.number_input(
@@ -414,7 +428,7 @@ def _render_power_calculator_tab(report: AnalysisReport, locale: str) -> None:
     )
     calc_alpha = float(
         c3.number_input(
-            t("alpha_label", locale),
+            t("alpha_short", locale),
             min_value=0.005,
             max_value=0.25,
             value=float(report.config.alpha),
@@ -474,7 +488,7 @@ def _render_power_calculator_tab(report: AnalysisReport, locale: str) -> None:
         fig_path = Path(tmp_dir) / "power_calculator.png"
         plot_power_curve(calc_res, fig_path, locale=locale)
         if fig_path.exists():
-            st.image(fig_path.read_bytes(), use_container_width=True)
+            st.image(fig_path.read_bytes(), width="stretch")
 
 
 def main() -> None:
@@ -484,7 +498,7 @@ def main() -> None:
     )
 
     locale, cfg = _render_sidebar("en")
-    st.title(t("app_title", locale))
+    st.title(t("app_title_short", locale))
 
     if cfg is None:
         return
@@ -503,7 +517,7 @@ def main() -> None:
     tab_exec, tab_inf, tab_seg, tab_pwr = st.tabs(
         [
             t("exec_summary_title", locale),
-            f"{t('tab_frequentist', locale)} vs {t('tab_bayesian', locale)}",
+            t("tab_inference", locale),
             t("tab_segments", locale),
             t("tab_power", locale),
         ]

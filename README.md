@@ -25,23 +25,26 @@ This repository packages a reproducible experimentation workflow that:
 | Metric | Control (`n=19,850`) | Treatment (`n=20,030`) | Lift & Statistical Evidence |
 |---|---|---|---|
 | **Conversion Rate** | `9.69%` `[9.29%, 10.11%]` | `11.54%` `[11.10%, 11.99%]` | **`+1.84 pp`** (`+19.03%` rel.), CI `[+1.24, +2.45] pp`, `z = 5.98`, `p = 2.24e-09`, Cohen's `h = 0.0599` |
-| **Bayesian Posterior (`Beta(10, 90)`)** | Mean `9.69%` | Mean `11.53%` | `P(T > C) = 100.00%`, 95% HDI `[+12.20%, +25.78%]`, `P(> ROPE) = 100.00%`, Loss `0.0000%` |
+| **Bayesian Posterior (`Beta(10, 90)`)** | Mean `9.69%` | Mean `11.53%` | `P(T > C) > 99.99%`, 95% HDI `[+12.20%, +25.78%]`, `P(> ROPE) > 99.99%`, Loss `< 0.0001%` |
 | **Revenue per User (RPU)** | `$5.99` | `$7.21` | **`+$1.22`** (`95% CI [$0.79, $1.65]`), Welch `p = 3.06e-08`, Mann-Whitney `p = 1.44e-09` |
 | **Average Order Value (AOV)** | `$61.78` | `$62.46` | `+$0.68` |
 
 ### Key Findings
 - **Subgroup Lift (BH-FDR Controlled):** Gains concentrate in **Email** (`+27.50%`, BH `p = 0.0004`), **Mobile** (`+25.02%`, BH `p = 1.43e-05`), **Organic** (`+19.34%`, BH `p = 0.0003`), **Desktop** (`+18.36%`, BH `p = 0.0001`), and **Paid Search** (`+16.16%`, BH `p = 0.0082`). **Tablet** (`+2.75%`, BH `p = 0.7681`) and **Social** (`+13.77%`, BH `p = 0.1439`) show no statistically significant difference.
 - **Prior Sensitivity:** Posterior relative lift stays consistent across Uniform `Beta(1, 1)` (`+19.06%`), Informative `Beta(10, 90)` (`+18.97%`), and Skeptical `Beta(20, 180)` (`+18.88%`) priors.
+- **Stability Over Time:** The cumulative lift is positive on every day and its 95% CI excludes zero from day 3 onward (days 1-2 include zero). The chart is a stability check, not a sequential test: the daily looks are not alpha-adjusted.
 - **30-Day Business Projection:** At `3,000` daily visitors (`90,000` users/month), shipping projects **`+1,660` incremental conversions/month** and **`+$109,603`/month** incremental revenue.
 
 <details>
-<summary>View Diagnostic Charts (Funnel, Segment Forest Plot, Bayesian Posteriors, Power Curve)</summary>
+<summary>View Diagnostic Charts (Funnel, Segment Forest Plot, Bayesian Posteriors, Daily Lift, Power Curve)</summary>
 
 ![Conversion Funnel](reports/figures/conversion_funnel.png)
 
 ![Frequentist Segments](reports/figures/frequentist_ci_segments.png)
 
 ![Bayesian Posteriors](reports/figures/bayesian_posteriors.png)
+
+![Cumulative Daily Lift](reports/figures/daily_lift.png)
 
 ![Power Curve](reports/figures/power_curve.png)
 
@@ -86,7 +89,7 @@ docker run -p 8501:8501 ab-test-analysis
 - `src/power.py` — Analytical sample size (`NormalIndPower`), Cohen's `h`, and multi-MDE power curves
 - `src/frequentist.py` — SRM check, Wilson/Newcombe CIs, two-proportion z/chi-square, Welch/Mann-Whitney RPU, BH-FDR segments
 - `src/bayesian.py` — Conjugate Beta-Binomial model, 95% HDI, ROPE (`+/-0.50 pp`), expected loss, prior sensitivity
-- `src/visualizations.py` — Headless (`Agg`) publication-grade Matplotlib charts
+- `src/visualizations.py` — Headless (`Agg`) Matplotlib charts, including the cumulative daily-lift stability plot
 - `src/report.py` — Decision engine (`SHIP`/`HOLD`/`ITERATE`), SCQA Markdown summary, ReportLab PDF exporter
 - `src/run_analysis.py` — Reproducible CLI entrypoint
 - `app.py` — Scoped-cache 4-tab Streamlit dashboard with interactive Power & Sample Size calculator

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-26T07:41:18.190011Z",
+  "generated_at": "2026-12-01T11:02:38.788681Z",
   "locale": "en",
   "config": {
     "n_users": 40000,
@@ -443,6 +443,162 @@
         "p_value_bh": 0.14393315469571966,
         "significant_bh": false
       }
+    ],
+    "daily_lift": [
+      {
+        "day": 1,
+        "date": "2026-10-01",
+        "control_n": 1438,
+        "control_conversions": 150,
+        "treatment_n": 1439,
+        "treatment_conversions": 160,
+        "abs_diff": 0.006876781415002892,
+        "ci_low": -0.015840936376878875,
+        "ci_high": 0.029608208351815615
+      },
+      {
+        "day": 2,
+        "date": "2026-10-02",
+        "control_n": 2831,
+        "control_conversions": 289,
+        "treatment_n": 2878,
+        "treatment_conversions": 316,
+        "abs_diff": 0.007714401927041745,
+        "ci_low": -0.008278422202537536,
+        "ci_high": 0.023698052423404527
+      },
+      {
+        "day": 3,
+        "date": "2026-10-03",
+        "control_n": 4251,
+        "control_conversions": 412,
+        "treatment_n": 4319,
+        "treatment_conversions": 483,
+        "abs_diff": 0.014913070315803287,
+        "ci_low": 0.001960129037656891,
+        "ci_high": 0.027866807008589442
+      },
+      {
+        "day": 4,
+        "date": "2026-10-04",
+        "control_n": 5679,
+        "control_conversions": 552,
+        "treatment_n": 5774,
+        "treatment_conversions": 650,
+        "abs_diff": 0.015373394514382285,
+        "ci_low": 0.004147728471026216,
+        "ci_high": 0.026599405528516522
+      },
+      {
+        "day": 5,
+        "date": "2026-10-05",
+        "control_n": 7120,
+        "control_conversions": 702,
+        "treatment_n": 7243,
+        "treatment_conversions": 833,
+        "abs_diff": 0.016412087920611454,
+        "ci_low": 0.006309932065226375,
+        "ci_high": 0.026514324532450215
+      },
+      {
+        "day": 6,
+        "date": "2026-10-06",
+        "control_n": 8490,
+        "control_conversions": 829,
+        "treatment_n": 8646,
+        "treatment_conversions": 1001,
+        "abs_diff": 0.018131794027998804,
+        "ci_low": 0.008888738487387474,
+        "ci_high": 0.027375224946054058
+      },
+      {
+        "day": 7,
+        "date": "2026-10-07",
+        "control_n": 9860,
+        "control_conversions": 965,
+        "treatment_n": 10070,
+        "treatment_conversions": 1154,
+        "abs_diff": 0.016727632737168416,
+        "ci_low": 0.008173248295416245,
+        "ci_high": 0.025281025095784483
+      },
+      {
+        "day": 8,
+        "date": "2026-10-08",
+        "control_n": 11270,
+        "control_conversions": 1103,
+        "treatment_n": 11551,
+        "treatment_conversions": 1330,
+        "abs_diff": 0.017271093657639736,
+        "ci_low": 0.00926855434929265,
+        "ci_high": 0.02527189266158539
+      },
+      {
+        "day": 9,
+        "date": "2026-10-09",
+        "control_n": 12689,
+        "control_conversions": 1254,
+        "treatment_n": 12977,
+        "treatment_conversions": 1476,
+        "abs_diff": 0.014913938712946759,
+        "ci_low": 0.007373897099011641,
+        "ci_high": 0.022452372314270365
+      },
+      {
+        "day": 10,
+        "date": "2026-10-10",
+        "control_n": 14133,
+        "control_conversions": 1404,
+        "treatment_n": 14400,
+        "treatment_conversions": 1636,
+        "abs_diff": 0.014269145498714594,
+        "ci_low": 0.007112275114711499,
+        "ci_high": 0.021425229472247016
+      },
+      {
+        "day": 11,
+        "date": "2026-10-11",
+        "control_n": 15620,
+        "control_conversions": 1530,
+        "treatment_n": 15804,
+        "treatment_conversions": 1782,
+        "abs_diff": 0.014804919806684386,
+        "ci_low": 0.00801768978399918,
+        "ci_high": 0.02159310106472479
+      },
+      {
+        "day": 12,
+        "date": "2026-10-12",
+        "control_n": 17034,
+        "control_conversions": 1658,
+        "treatment_n": 17194,
+        "treatment_conversions": 1935,
+        "abs_diff": 0.015204515600510449,
+        "ci_low": 0.008712945892913061,
+        "ci_high": 0.02169752884814223
+      },
+      {
+        "day": 13,
+        "date": "2026-10-13",
+        "control_n": 18412,
+        "control_conversions": 1791,
+        "treatment_n": 18570,
+        "treatment_conversions": 2131,
+        "abs_diff": 0.017481463881051568,
+        "ci_low": 0.0112090881939855,
+        "ci_high": 0.02375564494169357
+      },
+      {
+        "day": 14,
+        "date": "2026-10-14",
+        "control_n": 19850,
+        "control_conversions": 1924,
+        "treatment_n": 20030,
+        "treatment_conversions": 2311,
+        "abs_diff": 0.018449982457044906,
+        "ci_low": 0.012406837938536138,
+        "ci_high": 0.024494880170754064
+      }
     ]
   },
   "bayesian": {
@@ -501,5 +657,5 @@
     ]
   },
   "decision": "SHIP",
-  "recommendation_reason": "Ship the checkout redesign: conversion rate rose from 9.69% to 11.54% (+19.03% relative lift, p = < 0.0001), backed by 100.00% Bayesian probability of beating control, 100.00% probability above the practical significance threshold (ROPE), and +$1.22 incremental revenue per user."
+  "recommendation_reason": "Ship the checkout redesign: conversion rate rose from 9.69% to 11.54% (+19.03% relative lift, p < 0.0001), backed by > 99.99% Bayesian probability of beating control, > 99.99% probability above the practical significance threshold (ROPE), and +$1.22 incremental revenue per user."
 }

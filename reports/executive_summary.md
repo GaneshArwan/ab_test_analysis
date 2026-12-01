@@ -1,9 +1,9 @@
 # Checkout Redesign A/B Experiment Analysis — Executive Summary
 
-**Recommendation: SHIP (`SHIP`)**  
-Generated: `2026-11-26 07:41 UTC` | Locale: `en`
+**Recommendation: SHIP**  
+Generated: `2026-12-01 11:02 UTC` | Locale: `en`
 
-> Ship the checkout redesign: conversion rate rose from 9.69% to 11.54% (+19.03% relative lift, p = < 0.0001), backed by 100.00% Bayesian probability of beating control, 100.00% probability above the practical significance threshold (ROPE), and +$1.22 incremental revenue per user.
+> Ship the checkout redesign: conversion rate rose from 9.69% to 11.54% (+19.03% relative lift, p < 0.0001), backed by > 99.99% Bayesian probability of beating control, > 99.99% probability above the practical significance threshold (ROPE), and +$1.22 incremental revenue per user.
 
 ## 1. Situation & Data Quality (SCQA)
 
@@ -16,13 +16,13 @@ Generated: `2026-11-26 07:41 UTC` | Locale: `en`
 
 | Metric | Control | Treatment | Lift / Evidence |
 |---|---|---|---|
-| Conversion Rate | 9.69% [9.29%, 10.11%] | 11.54% [11.10%, 11.99%] | +1.84 pp (+19.03% rel.), CI [+1.24, +2.45] pp, p = < 0.0001 |
-| Bayesian Posterior | Mean 9.69% | Mean 11.53% | P(T > C) = 100.00%, 95% HDI [+12.20%, +25.78%], P(> ROPE) = 100.00% |
-| Revenue per User (RPU) | $5.99 | $7.21 | Diff +$1.22 (Welch p = < 0.0001, Mann-Whitney p = < 0.0001) |
+| Conversion Rate | 9.69% [9.29%, 10.11%] | 11.54% [11.10%, 11.99%] | +1.84 pp (+19.03% rel.), CI [+1.24, +2.45] pp, p < 0.0001 |
+| Bayesian Posterior | Mean 9.69% | Mean 11.53% | P(T > C) > 99.99%, 95% HDI [+12.20%, +25.78%], P(> ROPE) > 99.99% |
+| Revenue per User (RPU) | $5.99 | $7.21 | Diff +$1.22 (Welch p < 0.0001, Mann-Whitney p < 0.0001) |
 | Average Order Value (AOV) | $61.78 | $62.46 | Diff +$0.68 |
 
 - **Segment Highlights (BH-FDR):** Strongest: Channel: Email (+27.5% rel., BH p = 0.0004). Weakest: Device: Tablet (+2.7% rel., BH p = 0.7681).
-- **Bayesian Expected Loss (choosing treatment):** 0.0000% conversion rate risk.
+- **Bayesian Expected Loss (choosing treatment):** < 0.0001% conversion rate risk.
 
 ## 3. Quantified Business Impact
 
@@ -32,7 +32,7 @@ Scaled to baseline site traffic of 3,000 daily users (~90,000 users per 30-day m
 
 ## 4. Recommendation & Operational Guardrails
 
-**Final Decision:** **SHIP (`SHIP`)** — Ship the checkout redesign: conversion rate rose from 9.69% to 11.54% (+19.03% relative lift, p = < 0.0001), backed by 100.00% Bayesian probability of beating control, 100.00% probability above the practical significance threshold (ROPE), and +$1.22 incremental revenue per user.
+**Final Decision:** **SHIP** — Ship the checkout redesign: conversion rate rose from 9.69% to 11.54% (+19.03% relative lift, p < 0.0001), backed by > 99.99% Bayesian probability of beating control, > 99.99% probability above the practical significance threshold (ROPE), and +$1.22 incremental revenue per user.
 
 - SRM gate (alpha = 0.001) must pass before trusting downstream treatment effects.
 - Segment p-values are adjusted using Benjamini-Hochberg FDR control across all evaluated subgroups.

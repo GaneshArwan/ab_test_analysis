@@ -116,6 +116,40 @@ _TRANSLATIONS: dict[LocaleCode, dict[str, str]] = {
         "md_final_decision": "Final Decision",
         "md_segment_highlights": "Segment Highlights (BH-FDR)",
         "md_expected_loss_line": "Bayesian Expected Loss (choosing treatment)",
+        "app_title_short": "Checkout Redesign A/B Test",
+        "tab_inference": "Frequentist vs Bayesian",
+        "srm_short": "SRM check",
+        "rpu_short": "RPU",
+        "clean_rows_label": "Clean rows",
+        "of_raw_rows": "of {raw} raw rows",
+        "prob_in_rope_label": "P(in ROPE)",
+        "prob_above_rope_label": "P(> ROPE)",
+        "alpha_short": "Alpha",
+        "calc_note": "Standalone calculator: changes here do not affect the other tabs.",
+        "help_srm": "Sample Ratio Mismatch: checks that the traffic split matches the planned 50/50 allocation. A failed check means the results cannot be trusted.",
+        "help_rope": "Region of Practical Equivalence: conversion differences smaller than the configured margin count as no practical change.",
+        "help_rpu": "Revenue per user: total revenue divided by all users in the arm, including users who did not buy.",
+        "help_cohens_h": "Standardized effect size for the difference between two proportions.",
+        "help_expected_loss": "Average conversion rate given up if the treatment is shipped and is actually worse.",
+        "help_hdi": "Highest Density Interval: the narrowest range holding 95% of the posterior probability.",
+        "help_prob_beat": "Posterior probability that the treatment's true conversion rate is higher than control's.",
+        "help_p_value": "Probability of a difference at least this large if there were truly no effect.",
+        "stage_viewed_landing": "Viewed Landing",
+        "stage_clicked_cta": "Clicked CTA",
+        "stage_started_checkout": "Started Checkout",
+        "stage_converted": "Converted",
+        "dim_device": "Device",
+        "dim_channel": "Channel",
+        "seg_desktop": "Desktop",
+        "seg_mobile": "Mobile",
+        "seg_tablet": "Tablet",
+        "seg_organic": "Organic",
+        "seg_paid_search": "Paid Search",
+        "seg_email": "Email",
+        "seg_social": "Social",
+        "fig_daily_title": "Cumulative Conversion Lift by Day (95% CI)",
+        "daily_axis_x": "Day of experiment",
+        "daily_axis_y": "Cumulative lift (pp)",
         "caveat_synthetic": "Dataset is deterministically simulated to mirror realistic checkout funnel and revenue behavior.",
         "caveat_srm": "SRM gate (alpha = 0.001) must pass before trusting downstream treatment effects.",
         "caveat_novelty": "Monitor post-launch metrics for novelty decay over at least two full weekly cycles.",
@@ -152,7 +186,7 @@ _TRANSLATIONS: dict[LocaleCode, dict[str, str]] = {
         "required_sample": "Sampel Dibutuhkan / Varian",
         "achieved_power": "Daya Statistik Tercapai",
         "estimated_duration": "Estimasi Durasi (Hari)",
-        "data_retained_rate": "Rasio Data Dipertahankan",
+        "data_retained_rate": "Data Dipertahankan",
         "variant": "Varian",
         "control": "Kontrol",
         "treatment": "Perlakuan",
@@ -228,6 +262,40 @@ _TRANSLATIONS: dict[LocaleCode, dict[str, str]] = {
         "md_final_decision": "Keputusan Akhir",
         "md_segment_highlights": "Sorotan Segmen (BH-FDR)",
         "md_expected_loss_line": "Ekspektasi Kerugian Bayesian (memilih perlakuan)",
+        "app_title_short": "Uji A/B Desain Ulang Checkout",
+        "tab_inference": "Frequentist vs Bayesian",
+        "srm_short": "Cek SRM",
+        "rpu_short": "RPU",
+        "clean_rows_label": "Baris bersih",
+        "of_raw_rows": "dari {raw} baris mentah",
+        "prob_in_rope_label": "P(dalam ROPE)",
+        "prob_above_rope_label": "P(> ROPE)",
+        "alpha_short": "Alfa",
+        "calc_note": "Kalkulator mandiri: perubahan di sini tidak memengaruhi tab lain.",
+        "help_srm": "Sample Ratio Mismatch: memeriksa apakah pembagian trafik sesuai alokasi 50/50 yang direncanakan. Jika gagal, hasil tidak dapat dipercaya.",
+        "help_rope": "Region of Practical Equivalence: selisih konversi yang lebih kecil dari margin dianggap tidak berarti secara praktis.",
+        "help_rpu": "Pendapatan per pengguna: total pendapatan dibagi seluruh pengguna di kelompok, termasuk yang tidak membeli.",
+        "help_cohens_h": "Ukuran efek terstandar untuk selisih dua proporsi.",
+        "help_expected_loss": "Rata-rata konversi yang hilang jika perlakuan dirilis padahal sebenarnya lebih buruk.",
+        "help_hdi": "Highest Density Interval: rentang tersempit yang memuat 95% probabilitas posterior.",
+        "help_prob_beat": "Probabilitas posterior bahwa konversi sebenarnya perlakuan lebih tinggi daripada kontrol.",
+        "help_p_value": "Peluang melihat selisih sebesar ini atau lebih jika sebenarnya tidak ada efek.",
+        "stage_viewed_landing": "Lihat Halaman",
+        "stage_clicked_cta": "Klik CTA",
+        "stage_started_checkout": "Mulai Checkout",
+        "stage_converted": "Konversi",
+        "dim_device": "Perangkat",
+        "dim_channel": "Kanal",
+        "seg_desktop": "Desktop",
+        "seg_mobile": "Seluler",
+        "seg_tablet": "Tablet",
+        "seg_organic": "Organik",
+        "seg_paid_search": "Pencarian Berbayar",
+        "seg_email": "Email",
+        "seg_social": "Sosial",
+        "fig_daily_title": "Peningkatan Konversi Kumulatif per Hari (CI 95%)",
+        "daily_axis_x": "Hari eksperimen",
+        "daily_axis_y": "Lift kumulatif (pp)",
         "caveat_synthetic": "Dataset disimulasikan secara deterministik untuk mencerminkan perilaku funnel checkout dan pendapatan.",
         "caveat_srm": "Gerbang SRM (alfa = 0,001) harus lolos sebelum mempercayai estimasi efek perlakuan.",
         "caveat_novelty": "Pantau metrik pasca-peluncuran terhadap peluruhan efek kebaruan minimal dua siklus mingguan penuh.",
@@ -312,3 +380,71 @@ def fmt_pval(value: float, locale: str = "en", decimals: int = 4) -> str:
     if 0.0 <= value < threshold:
         return f"< {fmt_num(threshold, locale=loc, decimals=decimals)}"
     return fmt_num(value, locale=loc, decimals=decimals)
+
+
+def fmt_prob(value: float, locale: str = "en", decimals: int = 2) -> str:
+    """Format a probability, capping saturated Monte Carlo values at '> 99.99%' / '< 0.01%'."""
+    validate_locale(locale)
+    edge = 10.0 ** (-(decimals + 2))
+    if value >= 1.0 - edge:
+        return f"> {fmt_pct(1.0 - edge, locale, decimals)}"
+    if value <= edge:
+        return f"< {fmt_pct(edge, locale, decimals)}"
+    return fmt_pct(value, locale, decimals)
+
+
+def fmt_loss(value: float, locale: str = "en", decimals: int = 4) -> str:
+    """Format an expected-loss proportion, rendering negligible values as '< 0.0001%'."""
+    validate_locale(locale)
+    edge = 10.0 ** (-(decimals + 2))
+    if value < edge:
+        return f"< {fmt_pct(edge, locale, decimals)}"
+    return fmt_pct(value, locale, decimals)
+
+
+def fmt_p(value: float, locale: str = "en", decimals: int = 4) -> str:
+    """Format a p-value clause: 'p < 0.0001' or 'p = 0.0420'."""
+    validate_locale(locale)
+    threshold = 10.0 ** (-decimals)
+    if 0.0 <= value < threshold:
+        return f"p < {fmt_num(threshold, locale, decimals)}"
+    return f"p = {fmt_num(value, locale, decimals)}"
+
+
+def _label_or_title(prefix: str, name: str, locale: str) -> str:
+    try:
+        return t(f"{prefix}_{name}", locale)
+    except KeyError:
+        return name.replace("_", " ").title()
+
+
+def fmt_dimension(dimension: str, locale: str = "en") -> str:
+    """Localized segment dimension name (device, channel)."""
+    return _label_or_title("dim", dimension, locale)
+
+
+def fmt_segment_value(segment: str, locale: str = "en") -> str:
+    """Localized segment value (desktop, paid_search, ...)."""
+    return _label_or_title("seg", segment, locale)
+
+
+def fmt_segment_label(dimension: str, segment: str, locale: str = "en") -> str:
+    """Localized 'Dimension: Segment' label."""
+    return f"{fmt_dimension(dimension, locale)}: {fmt_segment_value(segment, locale)}"
+
+
+_PRIOR_WORDS_ID: dict[str, str] = {
+    "Weak Uniform": "Seragam Lemah",
+    "Informative": "Informatif",
+    "Skeptical": "Skeptis",
+}
+
+
+def prior_label(name: str, locale: str = "en") -> str:
+    """Localize the descriptive prefix of a prior name, keeping the Beta parameters."""
+    loc = validate_locale(locale)
+    if loc == "en":
+        return name
+    for en_word, id_word in _PRIOR_WORDS_ID.items():
+        name = name.replace(en_word, id_word)
+    return name

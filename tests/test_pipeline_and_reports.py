@@ -72,7 +72,9 @@ def test_run_pipeline_end_to_end_creates_all_artifacts(
     parsed = AnalysisReport.model_validate_json(json_path.read_text(encoding="utf-8"))
     assert parsed.locale == locale
 
-    assert len(figure_paths) == 4
+    assert len(figure_paths) == 5
+    assert "daily_lift" in figure_paths
+    assert len(parsed.frequentist.daily_lift) >= 2
     for fig_path in figure_paths.values():
         assert fig_path.exists()
         raw_bytes = fig_path.read_bytes()

@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy import stats
 
-from src.i18n import fmt_pct, t
+from src.i18n import fmt_loss, fmt_prob, fmt_segment_label, t
 from src.schemas import BayesianResult, FrequentistResult, PowerAnalysisResult
 
 _CTRL_COLOR = "#0072B2"
@@ -171,7 +171,7 @@ def plot_frequentist_segments(
         )
     ]
     for seg in frequentist.segments:
-        label = f"{seg.dimension.title()}: {seg.segment.replace('_', ' ').title()}"
+        label = fmt_segment_label(seg.dimension, seg.segment, locale)
         rows.append(
             (
                 label,
@@ -311,8 +311,8 @@ def plot_bayesian_posteriors(
     ax_left.legend(frameon=True, facecolor="white", edgecolor="#E2E8F0", loc="upper right")
 
     info_text = (
-        f"{t('prob_to_beat', locale)}: {fmt_pct(bayesian.prob_treatment_beats_control, locale, 2)}\n"
-        f"{t('expected_loss', locale)}: {fmt_pct(bayesian.expected_loss_treatment, locale, 4)}"
+        f"{t('prob_to_beat', locale)}: {fmt_prob(bayesian.prob_treatment_beats_control, locale, 2)}\n"
+        f"{t('expected_loss', locale)}: {fmt_loss(bayesian.expected_loss_treatment, locale, 4)}"
     )
     ax_left.text(
         0.03,
@@ -389,8 +389,8 @@ def plot_bayesian_posteriors(
     ax_right.legend(frameon=True, facecolor="white", edgecolor="#E2E8F0", loc="upper right", fontsize=8.0)
 
     rope_box = (
-        f"P(> ROPE): {fmt_pct(bayesian.prob_above_rope, locale, 1)}\n"
-        f"P(in ROPE): {fmt_pct(bayesian.prob_in_rope, locale, 1)}"
+        f"{t('prob_above_rope_label', locale)}: {fmt_prob(bayesian.prob_above_rope, locale, 1)}\n"
+        f"{t('prob_in_rope_label', locale)}: {fmt_prob(bayesian.prob_in_rope, locale, 1)}"
     )
     ax_right.text(
         0.03,
@@ -498,6 +498,46 @@ def plot_power_curve(
     return output_path
 
 
+def plot_daily_lift(
+    frequentist: FrequentistResult,
+    output_path: Path,
+    locale: str = "en",
+) -> Path:
+    """Plot cumulative conversion lift (pp) with 95% CI after each experiment day."""
+    pts = frequentist.daily_lift
+    fig, ax = plt.subplots(figsize=(9.5, 4.8), dpi=180)
+    fig.patch.set_facecolor("white")
+    _apply_clean_style(ax)
+
+    days = [p.day for p in pts]
+    diffs = [p.abs_diff * 100.0 for p in pts]
+    lows = [p.ci_low * 100.0 for p in pts]
+    highs = [p.ci_high * 100.0 for p in pts]
+
+    ax.axhline(0.0, color="#64748B", linestyle="--", linewidth=1.2)
+    ax.fill_between(days, lows, highs, color=_TEAL_COLOR, alpha=0.22, label=t("ci_95", locale))
+    ax.plot(days, diffs, color=_TRT_COLOR, marker="o", markersize=4.5, linewidth=2.2, label=t("absolute_diff", locale))
+    ax.axhline(
+        frequentist.abs_diff * 100.0,
+        color=_TRT_COLOR,
+        linestyle=":",
+        linewidth=1.3,
+        label=f"{t('absolute_diff', locale)} (final): {frequentist.abs_diff * 100.0:+.2f} pp",
+    )
+    ax.set_xlabel(t("daily_axis_x", locale), fontsize=9.5, fontweight="bold", color="#0F172A")
+    ax.set_ylabel(t("daily_axis_y", locale), fontsize=9.5, fontweight="bold", color="#0F172A")
+    ax.set_title(t("fig_daily_title", locale), fontsize=11.5, fontweight="bold", color="#0F172A", pad=12)
+    if days:
+        ax.set_xticks(days)
+    ax.legend(frameon=True, facecolor="white", edgecolor="#E2E8F0", loc="upper right", fontsize=8.5)
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=180)
+    plt.close(fig)
+    return output_path
+
+
 def generate_all_figures(
     frequentist: FrequentistResult,
     bayesian: BayesianResult,
@@ -506,7 +546,7 @@ def generate_all_figures(
     locale: str = "en",
     seed: int = 42,
 ) -> dict[str, Path]:
-    """Generate all four static PNG report figures and return their paths."""
+    """Generate all static PNG report figures and return their paths."""
     output_dir.mkdir(parents=True, exist_ok=True)
     return {
         "conversion_funnel": plot_conversion_funnel(
@@ -517,6 +557,9 @@ def generate_all_figures(
         ),
         "bayesian_posteriors": plot_bayesian_posteriors(
             bayesian, output_dir / "bayesian_posteriors.png", locale=locale, seed=seed
+        ),
+        "daily_lift": plot_daily_lift(
+            frequentist, output_dir / "daily_lift.png", locale=locale
         ),
         "power_curve": plot_power_curve(
             power, output_dir / "power_curve.png", locale=locale
