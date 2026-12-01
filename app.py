@@ -6,6 +6,7 @@ import hashlib
 import html
 import json
 import tempfile
+from functools import lru_cache
 from pathlib import Path
 
 import pandas as pd
@@ -35,13 +36,25 @@ from src.schemas import AnalysisReport, ExperimentConfig
 from src.visualizations import plot_power_curve
 
 
+@lru_cache(maxsize=1)
+def _code_fingerprint() -> str:
+    """Hash of src/*.py so cached results never outlive a code change."""
+    digest = hashlib.sha256()
+    for path in sorted(Path(__file__).parent.glob("src/*.py")):
+        digest.update(path.read_bytes())
+    return digest.hexdigest()[:12]
+
+
 @st.cache_data(show_spinner=False)
 def _cached_run_pipeline(
     config_dict: dict[str, int | float],
     locale: str,
+    code_version: str,
 ) -> tuple[str, dict[str, bytes], bytes, bytes]:
     cfg = ExperimentConfig(**config_dict)
-    payload = json.dumps({"config": config_dict, "locale": locale}, sort_keys=True)
+    payload = json.dumps(
+        {"config": config_dict, "locale": locale, "code": code_version}, sort_keys=True
+    )
     cache_key = hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
     run_root = Path(tempfile.gettempdir()) / "ab_test_analysis_cache" / cache_key
     output_dir = run_root / "reports"
@@ -504,7 +517,9 @@ def main() -> None:
         return
 
     try:
-        report_json, fig_bytes, md_bytes, pdf_bytes = _cached_run_pipeline(cfg.model_dump(), locale)
+        report_json, fig_bytes, md_bytes, pdf_bytes = _cached_run_pipeline(
+            cfg.model_dump(), locale, _code_fingerprint()
+        )
         report = AnalysisReport.model_validate_json(report_json)
     except (ValidationError, ValueError, OSError, RuntimeError):
         st.error(

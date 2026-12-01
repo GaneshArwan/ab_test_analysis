@@ -250,3 +250,14 @@ def test_app_module_exposes_callable_main_and_decision_badge(tmp_path: Path) -> 
     assert callable(app.main)
     assert report.decision in badge_html
     assert 'role="status"' in badge_html
+
+
+def test_app_code_fingerprint_is_stable_12_char_hex() -> None:
+    # Arrange & Act
+    first = app._code_fingerprint()
+    second = app._code_fingerprint()
+
+    # Assert
+    assert first == second
+    assert len(first) == 12
+    assert int(first, 16) >= 0
