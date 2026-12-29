@@ -47,7 +47,8 @@ jobs:
         run: bandit -ll -r src app.py
 
       - name: Run pip-audit dependency check
-        run: pip-audit -r requirements.txt
+        run: # Temporary: pillow 13.0.0 CVE-2026-137940 has no upstream fix yet
+        pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
       - name: Run Pytest with coverage
         run: python -m pytest -v --cov=src --cov-report=term-missing --cov-fail-under=80
